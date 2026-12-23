@@ -2817,6 +2817,29 @@ body.is-web-runtime.is-mobile-browser .app-main {
   font-size: 10px;
 }
 
+@media (max-width: 680px) {
+  #modelChips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #modelChips .choice-chip {
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .settings-summary-copy > strong {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
 .choice-chip-ratio {
   padding: 0 12px;
 }

@@ -77,9 +77,11 @@ const TEMPLATE_SKELETON_RATIOS = ["1 / 1", "4 / 5", "3 / 4", "5 / 4", "2 / 3", "
 const TEMPLATE_MODAL_ANIMATION_MS = 260;
 const REFERENCE_PROMPT_TEMPLATE_VISIBILITY_MS = 240;
 
+const NB2_NB3_COST = 10;
 const MODEL_COSTS = {
   "gemini-2.5-flash-image": 5,
-  "gemini-3.1-flash-image-preview": 10,
+  "gemini-3.1-flash-image-preview": NB2_NB3_COST,
+  "gemini-nano-banana-3": NB2_NB3_COST,
   "gemini-3-pro-image-preview": 20,
   "gpt-image-2": 30,
 };
@@ -105,6 +107,7 @@ const FIRST_PHOTOSET_OFFER_EVENT_DOWNSELL_DISMISSED = "downsell_dismissed";
 const IMAGE_MODEL_LABELS = {
   "gemini-2.5-flash-image": "Nano Banana",
   "gemini-3.1-flash-image-preview": "Nano Banana 2",
+  "gemini-nano-banana-3": "Nano Banana 3",
   "gemini-3-pro-image-preview": "Nano Banana Pro",
   "gpt-image-2": "Архив",
 };
@@ -173,6 +176,46 @@ const GEMINI_OUTPUT_MATRIX = Object.freeze({
   }),
 });
 
+const NB3_OUTPUT_MATRIX = Object.freeze({
+  auto: Object.freeze({ auto: "auto" }),
+  "1K": Object.freeze({
+    "1:1": "1024x1024",
+    "2:3": "832x1248",
+    "3:2": "1248x832",
+    "3:4": "864x1152",
+    "4:3": "1152x864",
+    "4:5": "895x1120",
+    "5:4": "1120x895",
+    "9:16": "756x1344",
+    "16:9": "1344x756",
+    "21:9": "1493x640",
+  }),
+  "2K": Object.freeze({
+    "1:1": "2048x2048",
+    "2:3": "1664x2496",
+    "3:2": "2496x1664",
+    "3:4": "1752x2336",
+    "4:3": "2336x1752",
+    "4:5": "1817x2272",
+    "5:4": "2272x1817",
+    "9:16": "1530x2720",
+    "16:9": "2720x1530",
+    "21:9": "3061x1312",
+  }),
+  "4K": Object.freeze({
+    "1:1": "4096x4096",
+    "2:3": "3328x4992",
+    "3:2": "4992x3328",
+    "3:4": "3504x4672",
+    "4:3": "4672x3504",
+    "4:5": "3634x4544",
+    "5:4": "4544x3634",
+    "9:16": "3060x5440",
+    "16:9": "5440x3060",
+    "21:9": "6122x2624",
+  }),
+});
+
 const GPT_OUTPUT_MATRIX = Object.freeze({
   auto: Object.freeze({ auto: "auto" }),
   "1K": Object.freeze({
@@ -200,6 +243,7 @@ const GEMINI_NANO_BANANA_OUTPUT_MATRIX = Object.freeze({
 const MODEL_OUTPUT_MATRIX = {
   "gemini-2.5-flash-image": GEMINI_NANO_BANANA_OUTPUT_MATRIX,
   "gemini-3.1-flash-image-preview": GEMINI_OUTPUT_MATRIX,
+  "gemini-nano-banana-3": NB3_OUTPUT_MATRIX,
   "gemini-3-pro-image-preview": GEMINI_OUTPUT_MATRIX,
   "gpt-image-2": GPT_OUTPUT_MATRIX,
 };
@@ -207,11 +251,7 @@ const MODEL_OUTPUT_MATRIX = {
 const MODEL_ORDER = [
   "gemini-2.5-flash-image",
   "gemini-3.1-flash-image-preview",
-  "gemini-3-pro-image-preview",
-];
-const ADMIN_MODEL_ORDER = [
-  "gemini-2.5-flash-image",
-  "gemini-3.1-flash-image-preview",
+  "gemini-nano-banana-3",
   "gemini-3-pro-image-preview",
 ];
 const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image-preview";
@@ -219,7 +259,7 @@ const DEFAULT_RESOLUTION = "2K";
 const FREE_DEFAULT_RESOLUTION = "1K";
 const DEFAULT_RATIO = "1:1";
 const PAID_GENERATION_UNLOCK_LABEL = "После оплаты";
-const PAID_GENERATION_UNLOCK_NOTE = "2K, 4K и Pro-модель откроются после первой покупки. Бесплатно можно попробовать Nano Banana 2 в 1K.";
+const PAID_GENERATION_UNLOCK_NOTE = "2K, 4K и Pro-модель откроются после первой покупки. Бесплатно можно попробовать Nano Banana 2 и 3 в 1K.";
 
 const STATUS_LABELS = {
   queued: "В очереди",
@@ -2395,7 +2435,7 @@ function outputMatrixForModel(model) {
 }
 
 function availableImageModelsForCurrentUser() {
-  return isAdminUser() ? ADMIN_MODEL_ORDER : MODEL_ORDER;
+  return MODEL_ORDER;
 }
 
 function imageModelLabel(model) {
@@ -2488,7 +2528,7 @@ function resolutionLabel(resolution) {
 
 function normalizeTemplateRecommendedImageModel(value) {
   const normalized = String(value || "").trim().toLowerCase();
-  if (!normalized || !ADMIN_MODEL_ORDER.includes(normalized)) {
+  if (!normalized || !MODEL_ORDER.includes(normalized)) {
     return "";
   }
   return normalized;
@@ -6036,8 +6076,8 @@ function renderAdminAnalytics() {
 
 function formatOfferCreditsMeta(credits) {
   const numericCredits = Number(credits || 0);
-  const nb2 = Math.floor(numericCredits / (MODEL_COSTS["gemini-3.1-flash-image-preview"] || 1));
-  return `${formatCredits(numericCredits)} · ${nb2} фото NB2`;
+  const photos = Math.floor(numericCredits / NB2_NB3_COST);
+  return `${formatCredits(numericCredits)} · ${photos} фото NB2/NB3`;
 }
 
 function setCampaignFormNote(message, isError = false) {
@@ -7818,7 +7858,7 @@ function topupPhotoCount(item) {
     return explicitCount;
   }
   const credits = Number(item?.credits || 0);
-  return Math.floor(credits / (MODEL_COSTS["gemini-3.1-flash-image-preview"] || 10));
+  return Math.floor(credits / NB2_NB3_COST);
 }
 
 function topupResultLabel(item) {
