@@ -254,7 +254,7 @@ const MODEL_ORDER = [
   "gemini-nano-banana-3",
   "gemini-3-pro-image-preview",
 ];
-const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image-preview";
+const DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3";
 const DEFAULT_RESOLUTION = "2K";
 const FREE_DEFAULT_RESOLUTION = "1K";
 const DEFAULT_RATIO = "1:1";
@@ -2802,7 +2802,7 @@ function applyGenerationSettingsFromJob(job) {
   const model = availableModels.includes(rawModel) ? rawModel : DEFAULT_IMAGE_MODEL;
   const selection =
     findOutputSelectionBySize(model, job?.output_size) ||
-    findOutputSelectionBySize(DEFAULT_IMAGE_MODEL, job?.output_size);
+    findAnyOutputSelectionBySize(job?.output_size);
 
   state.selectedImageModel = model;
   if (selection) {

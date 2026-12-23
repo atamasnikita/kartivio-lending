@@ -24,9 +24,8 @@ async function checkStudio(browser, width, paid) {
   await page.locator('[data-nav="studio"]').click();
   await page.locator('.settings-panel > summary').click();
   const summary = page.locator('#generationSettingsSummary');
-  assert.match(await summary.textContent(), /^Nano Banana 2 /);
-  await page.getByRole('radio', {name: 'Nano Banana 3'}).click();
-  assert.match(await summary.textContent(), /^Nano Banana 3 .*10 кредитов/);
+  const expected = `Nano Banana 3 · ${paid ? '2K' : '1K'} · 1:1 · 10 кредитов`;
+  assert.equal(await summary.textContent(), expected);
   assert.equal(await page.locator('#resolutionChips .is-locked').count(), paid ? 0 : 2);
   assert.ok(await page.locator('#modelChips').evaluate(row =>
     row.scrollWidth <= row.clientWidth + 1 &&
@@ -59,6 +58,19 @@ async function checkStudio(browser, width, paid) {
   }, model);
   assert.deepEqual(result, {model, size: paid ? '1752x2336' : '864x1152',
     repeat: paid ? '1530x2720' : '756x1344', history: '9:16 · 2K'});
+
+  await page.getByRole('radio', {name: 'Nano Banana 2'}).click();
+  assert.match(await summary.textContent(), /^Nano Banana 2 .*10 кредитов/);
+  const legacy = await page.evaluate(() => {
+    applyGenerationSettingsFromJob({output_size: '896x1200'});
+    const restored = currentOutputSizeSelection();
+    applyTemplateRecommendedSettings({recommended_image_model: 'gemini-3-pro-image-preview'});
+    const template = state.selectedImageModel;
+    resetGenerationSettingsToDefaults();
+    return {restored, template};
+  });
+  assert.deepEqual(legacy, {restored: '864x1152', template: paid ? 'gemini-3-pro-image-preview' : model});
+  assert.equal(await summary.textContent(), expected);
   assert.deepEqual(errors, []);
   await page.close();
 }
